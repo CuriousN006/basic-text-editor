@@ -31,6 +31,34 @@ const readStoredZipEntry = (buffer, wantedName) => {
   return null;
 };
 
+console.log('\n--- 좁은 PC 창의 도구막대와 검색 ---');
+
+await withPage({}, async (page) => {
+  await page.setViewportSize({ width: 680, height: 768 });
+  r.check('창을 반으로 줄여도 PC 파일·서식 도구를 표시', [
+    await page.locator('#mobileFilesButton').isVisible(),
+    await page.locator('#mobileToolsButton').isVisible(),
+    await page.locator('[data-action="open"]').isVisible(),
+    await page.locator('#tableButton').isVisible()
+  ], [false, false, true, true]);
+
+  await page.evaluate(() => T.set('<p>시험 문장</p>'));
+  await page.click('[data-action="replace"]');
+  await page.locator('#findText').fill('시험');
+  await page.locator('[data-find-result-index]').first().waitFor();
+  await page.setViewportSize({ width: 520, height: 520 });
+  r.check('더 줄여도 검색창과 왼쪽 결과 목록을 유지하고 본문 공간을 확보', await page.evaluate(() => {
+    const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+    return [
+      getComputedStyle(document.getElementById('findbar')).position,
+      bounds('.topbar').bottom <= bounds('#findbar').top,
+      bounds('#findResultsPanel').right <= bounds('.workspace').left,
+      bounds('#editor').width >= 160,
+      document.documentElement.style.getPropertyValue('--mobile-height')
+    ];
+  }), ['absolute', true, true, true, '']);
+});
+
 console.log('\n--- 서식 제거 ---');
 
 await withPage({}, async (page) => {

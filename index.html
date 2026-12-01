@@ -1136,7 +1136,14 @@
       border: 0;
     }
 
-    @media screen and (max-width: 720px), screen and (pointer: coarse) and (max-height: 540px) {
+    @media screen and (max-width: 720px) {
+      .find-results-panel { flex-basis: min(310px, 45%); }
+      .page { padding-inline: clamp(16px, 7vw, 48px); }
+    }
+
+    /* 창 폭만 좁아진 PC에서는 파일·서식 도구와 왼쪽 검색 결과를 유지합니다. */
+    @media screen and (pointer: coarse) and (max-width: 720px),
+           screen and (pointer: coarse) and (max-height: 540px) {
       body {
         position: relative;
         height: var(--mobile-height, 100dvh);
@@ -1582,7 +1589,8 @@
 
       const editor = document.getElementById('editor');
       const workspace = document.querySelector('.workspace');
-      const mobileLayout = matchMedia('(max-width: 720px), (pointer: coarse) and (max-height: 540px)');
+      const mobileLayout = matchMedia('screen and (pointer: coarse) and (max-width: 720px), '
+        + 'screen and (pointer: coarse) and (max-height: 540px)');
       const touchPrimary = matchMedia('(pointer: coarse)');
       const mobileFilesButton = document.getElementById('mobileFilesButton');
       const mobileToolsButton = document.getElementById('mobileToolsButton');
@@ -7418,8 +7426,17 @@ ${sanitizeHtml(editorContentForExport().innerHTML)}
         return '조';
       };
 
+      // 알파벳 이름의 마지막 음절입니다. R&D는 디, IBM은 엠, HTML은 엘로 끝납니다.
+      const LETTER_READING_ENDINGS = {
+        A: '이', B: '비', C: '시', D: '디', E: '이', F: '프', G: '지', H: '치', I: '이',
+        J: '이', K: '이', L: '엘', M: '엠', N: '엔', O: '오', P: '피', Q: '큐', R: '르',
+        S: '스', T: '티', U: '유', V: '이', W: '유', X: '스', Y: '이', Z: '트'
+      };
+
       const getHangulEnding = (value) => {
-        const lastCharacter = numberReadingEnding(value) || String(value).slice(-1);
+        const last = String(value).slice(-1);
+        const lastCharacter = numberReadingEnding(value)
+          || (/[A-Za-z]/.test(last) ? LETTER_READING_ENDINGS[last.toUpperCase()] : last);
         if (!lastCharacter) return null;
         const code = lastCharacter.charCodeAt(0);
         if (code < 0xAC00 || code > 0xD7A3) return null;

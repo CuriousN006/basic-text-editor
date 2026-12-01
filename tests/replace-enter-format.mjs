@@ -137,6 +137,33 @@ for (const [text, replacement, expected] of numberParticleCases) {
   });
 }
 
+console.log('\n--- 알파벳으로 끝나는 바꿀 내용의 조사 ---');
+
+for (const mode of ['replace-all', 'replace']) {
+  await withPage(async (page) => {
+    await page.evaluate(() => T.set('<p>연구개발을 지원한다</p>'));
+    await openReplace(page, { find: '연구개발', replace: 'R&D' });
+    if (mode === 'replace') await page.click('[data-find="replace"]');
+    await page.click(`[data-find="${mode}"]`);
+    r.check(`P 연구개발 → R&D (${mode})`, await page.evaluate(() => T.text()), 'R&D를 지원한다');
+  });
+}
+
+for (const [text, replacement, expected] of [
+  ['회사와 협업한다', 'IBM', 'IBM과 협업한다'],
+  ['회사는 검토한다', 'cnn', 'cnn은 검토한다'],
+  ['회사로 이동한다', 'IBM', 'IBM으로 이동한다'],
+  ['회사로 이동한다', 'HTML', 'HTML로 이동한다'],
+  ['회사와 협업한다', 'HTML', 'HTML과 협업한다']
+]) {
+  await withPage(async (page) => {
+    await page.evaluate((value) => T.set(`<p>${value}</p>`), text);
+    await openReplace(page, { find: '회사', replace: replacement });
+    await replaceAll(page);
+    r.check(`P ${text} → ${replacement}`, await page.evaluate(() => T.text()), expected);
+  });
+}
+
 await withPage(async (page) => {
   await page.evaluate(() => T.set('<p>앞 <b>가</b>나</p><p>다 끝</p>'));
   await openReplace(page, { find: '가나^p다', replace: '라^l마' });
